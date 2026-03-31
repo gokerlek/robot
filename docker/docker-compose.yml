@@ -1,0 +1,68 @@
+services:
+  # ── Geliştirme kabuğu ─────────────────────────────────────────────────────
+  ros2:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      network: host
+    image: robot_arm_ros2:humble
+    container_name: robot_arm_ros2
+    environment:
+      - DISPLAY=${DISPLAY}
+      - ROS_DOMAIN_ID=0
+      - GZ_VERSION=harmonic
+    volumes:
+      - ../ros2_ws:/root/ros2_ws
+      - /tmp/.X11-unix:/tmp/.X11-unix
+    network_mode: host
+    stdin_open: true
+    tty: true
+    command: bash
+
+  # ── RViz2 görselleştirme ──────────────────────────────────────────────────
+  rviz:
+    image: robot_arm_ros2:humble
+    container_name: robot_arm_rviz
+    depends_on:
+      - ros2
+    environment:
+      - DISPLAY=${DISPLAY}
+      - ROS_DOMAIN_ID=0
+    volumes:
+      - ../ros2_ws:/root/ros2_ws
+      - /tmp/.X11-unix:/tmp/.X11-unix
+    network_mode: host
+    command: >
+      bash -c "source /opt/ros/humble/setup.bash &&
+               source /root/ros2_ws/install/setup.bash &&
+               ros2 launch robot_description display.launch.py"
+
+  # ── Rosbridge WebSocket sunucusu (Web UI için) ────────────────────────────
+  rosbridge:
+    image: robot_arm_ros2:humble
+    container_name: robot_arm_rosbridge
+    environment:
+      - ROS_DOMAIN_ID=0
+    volumes:
+      - ../ros2_ws:/root/ros2_ws
+    network_mode: host
+    command: bash /root/ros2_ws/start_rosbridge.sh
+
+  # ── Gazebo Harmonic simülasyon ────────────────────────────────────────────
+  gazebo:
+    image: robot_arm_ros2:humble
+    container_name: robot_arm_gazebo
+    depends_on:
+      - ros2
+    environment:
+      - DISPLAY=${DISPLAY}
+      - ROS_DOMAIN_ID=0
+      - GZ_VERSION=harmonic
+    volumes:
+      - ../ros2_ws:/root/ros2_ws
+      - /tmp/.X11-unix:/tmp/.X11-unix
+    network_mode: host
+    command: >
+      bash -c "source /opt/ros/humble/setup.bash &&
+               source /root/ros2_ws/install/setup.bash &&
+               ros2 launch robot_description gazebo.launch.py"
